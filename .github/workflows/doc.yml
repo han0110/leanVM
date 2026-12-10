@@ -38,6 +38,12 @@ jobs:
       - name: Fail on an undefined reference or citation
         run: |
           test -s doc/leanvm/.build/main.log && ! grep -qE 'Reference .* undefined|Citation .* undefined|multiply defined' doc/leanvm/.build/main.log
+      - name: Name the PDF
+        run: mkdir pdf && cp doc/leanvm/.build/main.pdf pdf/leanVM.pdf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: pdf/leanVM.pdf
+          archive: false
       - name: Compile leanXMSS specification
         uses: xu-cheng/latex-action@e2f99d4b3685b0da93f97e1b86ad8fab81105098 # v3.3.0
         with:
