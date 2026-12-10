@@ -1,0 +1,299 @@
+% !TeX root = ../drafts/e-zook-adaptation.tex
+\section{Zero-knowledge PCS: the ZOOK adaptation}\label{annex:zook}
+
+In this section, we adapt ZOOK~\cite{CFW26} to the PCS of Annex~\ref{annex:pcs}, so that an honest verifier learns nothing about $f$ beyond the opened claims. In Protocol~\ref{fig:protocol} the verifier sees four kinds of values that depend on $f$:
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item the queried columns $\orc^{(i)}[\cdot,x_{i,q}]$;
+\item the four values $v^{(i,j)}_G$, $v^{(i,j)}_F$, $\tabx{0}^{(i,j)}$, $\tabx{1}^{(i,j)}$ of each fold round;
+\item the OOD answers $\cood{i}$, $i\ge1$;
+\item the final polynomial $P^{(\nlev-1,\ell_{\nlev-1})}$.
+\end{itemize}
+
+\medskip\noindent As in ZOOK, the prover hides each kind with randomness committed inside the same oracles:
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \emph{seeds} for the queried columns;
+\item a \emph{mask} for the four values of each fold round;
+\item a \emph{pad} for each OOD answer;
+\item a \emph{final mask}, in an oracle of its own, for the final polynomial.
+\end{itemize}
+The affine fold forces three adjustments: a round sends four values that no check ties together, so its mask has four cells; a level commits to the whole folded lane of the level before, so no high part is sent; and the final mask is combined with the folded lane by an affine fold, so the combination randomness is a pair and one more value is sent.
+
+\subsection{Preliminaries}\label{sec:zk-prelims}
+
+The levels and $\nv_i$, $\ell_i$, $\kappa_i=\nv_{i+1}$, $\rexp_i$, $\blen_i=2^{\kappa_i+\rexp_i}$ are as in Protocol~\ref{fig:protocol}, with $\nlev\ge2$, and level $i$ takes $\nq_i$ queries. The lanes of level $0$ are over $\K$ and those of every level $i\ge1$ over $\E$, and so are their seeds; recall that $\{1,y\}$ is a $\K$-basis of $\E$ (\S\ref{rs:setting}).
+
+\paragraph{Vectors.} The messages of this section have lengths that need not be powers of two. A vector $g\in\E^N$ is read as the message $g:\cube{\kappa}\to\E$, for a $\kappa$ with $2^\kappa\ge N$ that the context gives, of value $g_{\langle u\rangle}$ at $u$ and zero from index $N$ on. So $\mpoly_g=\sum_{c<N}g_c\novel_c$ has degree less than $N$, and $\mle{g}$ and $\inner{W}{g}$ are defined. We write $g\,\|\,g'$ for a concatenation and $g|_N$ for the first $N$ entries.
+
+\paragraph{Lanes and weights.} With $\ell$ lane variables, lane $u\in\cube{\ell}$ of $g\in\E^N$ is $g(u,\cdot)$, the vector of entries $g_{\langle u\rangle+2^\ell c}$, $c<\lceil N/2^\ell\rceil$. We number the lanes by $\langle u\rangle<2^\ell$, with $u=(u_1,\dots,u_\ell)$ and $u_j$ the bit $j-1$ of $\langle u\rangle$, so round $j$ folds $u_j$, and the \emph{last lane} is $2^\ell-1$. A claim weighs the low part of a polynomial tuple $P=(P_u)_{u\in\cube{\ell}}$ (Definition~\ref{def:tuple-claim}).
+
+\subsubsection{Zero-knowledge encoding}\label{sec:zk-enc}
+
+A lane is encoded with a mask and a seed, as in the encodings with spare coordinates of \cite[Definition~3.25]{CFW26}. In \cite[Lemma~3.29]{CFW26} the seed holds the low coefficients. Here the message stays at the low indices, as in Annex~\ref{annex:pcs}, and the seed is above it, which requires a coset domain.
+
+\paragraph{Domain.} Level $i$ evaluates on the coset $\dom_i:=e_{\kappa_i+\rexp_i}+\subsp_{\kappa_i+\rexp_i}$, of size $\blen_i$, not on $\subsp_{\kappa_i+\rexp_i}$. The roots of $\Wn{b}$ are $\subsp_b$, so no $\novel_c$ with $c<\blen_i$ has a root in $\dom_i$. Leaf $v<\blen_i$ of the Merkle tree is the column at $x_v:=e_{\kappa_i+\rexp_i}+\sum_cv_ce_c$, and the transform of Annex~\ref{app:ntt}, on the $2^{\kbar_i}$ coefficients of a lane, evaluates on $\dom_i$ once its stage $d$ adds $\Wn{d}(e_{\kappa_i+\rexp_i})$ to the twiddle. The column weights of Lemma~\ref{lem:colweight} are those of any point: $\mpoly_g(x)=\inner{W_x}{g}$ for $x\in\K$, with $W_x(c)=\novel_c(x)$.
+
+\begin{definition}[Encoding with a mask and a seed]\label{def:zk-enc}
+Let $m_0:=8$ and $m_i:=4$ for $i\ge1$. At level $i$, a \emph{message} $g$, a \emph{mask block} $\zmask$ of $m_i$ entries and a \emph{seed} $\zseed$ of $\nq_i+1$ entries, all over the field of the lanes, are encoded as the polynomial
+\[
+\mpoly_i(g,\zmask,\zseed)\;:=\;\sum_{c}g_c\,\novel_c\;+\;\sum_{p<m_i}\zmask_p\,\novel_{\zrow_i+p}\;+\;\sum_{c\le\nq_i}\zseed_c\,\novel_{\zrow_i+m_i+c},
+\]
+where $\zrow_i$ is the index of the first mask coefficient. The polynomial has degree less than $\zrow_i+m_i+\nq_i+1$, and each fold round raises the degree by at most one, so a lane stays below the \emph{lane length}
+\[
+\kdim_i:=\zrow_i+m_i+\nq_i+1+\ell_i,
+\]
+plus one at the last level for its final round (\S\ref{sec:zk-last}). The index $\zrow_i$ is the smallest multiple of $2^{\lceil\log_2(\kdim_i-\zrow_i)\rceil}$ that is at least the length of a message of the level, $2^{\kappa_0}$ for $i=0$ and $\lceil(\kdim_{i-1}+1)/2^{\ell_i}\rceil$ for $i\ge1$. We require $\kdim_i<\blen_i$. A weight of level $i$ has $\kbar_i:=\lceil\log_2\kdim_i\rceil$ index bits in place of $\kappa$ (Definition~\ref{def:tuple-claim}), so its low part holds every coefficient of a lane.
+\end{definition}
+
+\begin{lemma}[Seeds; cf.~{\cite[Lemma~3.29]{CFW26}}]\label{lem:zk-seeds}
+The encoding of Definition~\ref{def:zk-enc} is a zero-knowledge encoding for $\nq_i+1$ queries, with $m_i$ spare coordinates and error $0$: for every $g$ and $\zmask$ and a uniform $\zseed$, the values of $\mpoly_i(g,\zmask,\zseed)$ at any $\nq_i+1$ distinct points of $\dom_i$ are uniform and independent.
+\end{lemma}
+
+\begin{proof}
+A power of two that is at least $\kdim_i-\zrow_i$ divides $\zrow_i$, so $\novel_{\zrow_i+c}=\novel_{\zrow_i}\novel_c$ for $c<\kdim_i-\zrow_i$, and $\novel_{m_i}$ divides every $\novel_c$ with $c\ge m_i$ (Lemma~\ref{lem:subspace}(i)). So the seed part is $\novel_{\zrow_i}\novel_{m_i}\cdot Q$, with $Q$ uniform of degree at most $\nq_i$, as the quotients $\novel_{m_i+c}/\novel_{m_i}$, $c\le\nq_i$, have the degrees $0,\dots,\nq_i$. The factor $\novel_{\zrow_i}\novel_{m_i}$ is nonzero on $\dom_i$, and the values of $Q$ at $\nq_i+1$ distinct points are uniform and independent.
+\end{proof}
+
+The queries of a level read at most $\nq_i$ points. The additional seed entry is for the compilation with a Merkle commitment that has no salt (cf.~\cite[App.~B]{CFW26}).
+
+\subsubsection{Interleaving}\label{sec:zk-interleave}
+
+The lanes of a level are the rows of an interleaved encoding \cite[Claim~3.26]{CFW26}: each lane has its own message, mask block and seed.
+
+\begin{definition}[Lanes of a level]\label{def:zk-lanes}
+The \emph{carried message} of level $i$ is $\bar f^{(0)}:=f$ and, for $i\ge1$, $\bar f^{(i)}:=f^{(i)}\,\|\,\zpad_i$, where $f^{(i)}\in\E^{\kdim_{i-1}}$ are the coefficients of the folded lane of level $i-1$ and $\zpad_i\leftarrow\E$ is the \emph{pad}. Lane $u\in\cube{\ell_i}$ of level $i$ is the polynomial
+\[
+P^{(i,0)}_u\;:=\;\mpoly_i\bigl(\bar f^{(i)}(u,\cdot),\,\zmask_u,\,\zseed_u\bigr),
+\]
+where $\zseed_u$ is a uniform seed and the mask block is the $m_i$ coefficients of the mask cells $\zmask_u$ of lane $u$ (Definition~\ref{def:zk-masks}). At level $0$, $f$ is the stack of \S\ref{sec:pcs-opt}: a lane $\langle u\rangle\ge\nrows$ with no mask is zero and is not in the oracle. The seeds, the masks and the pads are uniform and independent.
+\end{definition}
+
+\subsubsection{The mask}\label{sec:zk-mask}
+
+The masks adapt the mask polynomial of \cite[Definition~6.1]{CFW26} to the affine fold. As in \cite[Construction~6.4]{CFW26}, the prover sends the mask sum before the batching challenge $\lambda_i$, which plays the role of $\varepsilon$ there. Here no relation ties the four values of a round, so its mask has four cells.
+
+\begin{definition}[Masks]\label{def:zk-masks}
+Level $i$ has a uniform \emph{mask} $\zmask_j\in\E^4$ for each round $1\le j\le\ell_i$. It is in lane $2^{\ell_i}-1-2^{j-1}$, the last of the lanes that round $j$ has in its half $F$. The last lane holds two masks of one cell: a uniform $\zfix\in\E$ for the mask sum and, at the last level, a uniform $\zfree\in\E$ for the final round (\S\ref{sec:zk-last}). So the mask cells of lane $u$ are
+\[
+\zmask_u\;:=\;
+\begin{cases}
+\zmask_j & \text{if } \langle u\rangle=2^{\ell_i}-1-2^{j-1},\ 1\le j\le\ell_i,\\
+(0,\zfix,0,0) & \text{if } \langle u\rangle=2^{\ell_i}-1 \text{ and } i<\nlev-1,\\
+(\zfree,\zfix,0,0) & \text{if } \langle u\rangle=2^{\ell_i}-1 \text{ and } i=\nlev-1,\\
+0 & \text{otherwise.}
+\end{cases}
+\]
+At a level $i\ge1$, the cell $\zmask_{u,p}$, $p<4$, is the coefficient of index $\zrow_i+p$ of lane $u$. At level $0$ the lanes are over $\K$, and the cell is $\zmask_{u,p}=\zmask_{u,p,0}+y\,\zmask_{u,p,1}$, with $\zmask_{u,p,b}\in\K$ the coefficient of index $\zrow_0+4b+p$, so the mask block of lane $u$ has these eight coefficients. The \emph{mask weight} $\wmask{i}$ has the same two entries on every lane, up to the parity of the lane. For $b<m_i/4$,
+\[
+\wmask{i}(u,\zrow_i+4b+1):=y^b,\qquad \wmask{i}(u,\zrow_i+4b+3):=y^b\,(u_1+\dots+u_{\ell_i}),
+\]
+and $\wmask{i}$ is zero elsewhere. The sum is in $\E$: it is $1$ on the lanes with an odd number of bits $1$ and $0$ on the others, and it is multilinear in $u$. The \emph{mask sum} is
+\[
+\cmask{i}:=\inner{\wmask{i}}{P^{(i,0)}}\;=\;\sum_{u}\bigl(\zmask_{u,1}+(u_1+\dots+u_{\ell_i})\,\zmask_{u,3}\bigr)\;=\;\zfix+\sum_{j}\bigl(\zmask_{j,1}+(\ell_i-1)\,\zmask_{j,3}\bigr).
+\]
+\end{definition}
+
+For $\ell_i=2$ and $1\le i<\nlev-1$, the four lanes have these mask cells at the indices $\zrow_i+p$ (right table), with the entries of $\wmask{i}$ beside them; at the last level, lane $3$ also has $\zfree$ at $p=0$. For comparison, the left table gives the mask of \cite[Definition~6.1]{CFW26} for two rounds: a lane, which is a row of the interleaved code there, has two spare coordinates $e\in\{0,1\}$, which hold the values of $\sigma_{0,e}X_1X_2+\sigma_{1,e}X_2+\sigma_{2,e}$:
+{\small\setlength{\arraycolsep}{2.5pt}
+\[
+\begin{array}[t]{c|cccc|*{4}{w{c}{1.2em}}}
+ & \multicolumn{4}{c|}{\text{mask of \cite{CFW26}},\ \langle u\rangle={}} & \multicolumn{4}{c}{\text{weight},\ \langle u\rangle={}}\\
+e & 0 & 1 & 2 & 3 & 0 & 1 & 2 & 3\\\hline
+0 & \sigma_{2,0} & \sigma_{2,0} & \sigma_{1,0}+\sigma_{2,0} & \sigma_{0,0}+\sigma_{1,0}+\sigma_{2,0} & 1 & 1 & 1 & 1\\
+1 & \sigma_{2,1} & \sigma_{2,1} & \sigma_{1,1}+\sigma_{2,1} & \sigma_{0,1}+\sigma_{1,1}+\sigma_{2,1} & & 1 & 1 &
+\end{array}
+\qquad\qquad
+\begin{array}[t]{c|cccc|*{4}{w{c}{1.7em}}}
+ & \multicolumn{4}{c|}{\text{mask }\zmask_u,\ \langle u\rangle={}} & \multicolumn{4}{c}{\text{weight }\wmask{i},\ \langle u\rangle={}}\\
+p & 0 & 1 & 2 & 3 & 0 & 1 & 2 & 3\\\hline
+0 & & \zmask_{2,0} & \zmask_{1,0} & & & & & \\
+1 & & \zmask_{2,1} & \zmask_{1,1} & \zfix & 1 & 1 & 1 & 1\\
+2 & & \zmask_{2,2} & \zmask_{1,2} & & & & & \\
+3 & & \zmask_{2,3} & \zmask_{1,3} & & & 1 & 1 &
+\end{array}
+\]}
+In \cite{CFW26} every lane holds mask values, which are sums of the $2(\ell+1)$ uniform entries of $\sigma$ for $\ell$ rounds. Here a mask is in one lane, and its four cells are uniform. The lane of $\zmask_j$ and the last lane are in the half $G$ of every round before round $j$, so no challenge multiplies them before that round. In round $j$ they are the last lane of the half $F$ and the last lane of the half $G$ (Definition~\ref{def:affine-fold}).
+
+\begin{lemma}[Masked fold values; cf.~{\cite[Lemma~6.2]{CFW26}}]\label{lem:zk-masks}
+At a level $i$, take lanes as in Definition~\ref{def:zk-lanes} and a weight $W^{(i,0)}$ equal to $\wmask{i}$ plus a weight that is zero from index $\zrow_i$ on. For every carried message and all challenges, the mask sum $\cmask{i}$ and the four values of each fold round do not depend on the seeds and are uniform in $\E^{4\ell_i+1}$ over the masks.
+\end{lemma}
+
+\begin{proof}
+A lane is $A+\novel_{\zrow_i}(S+\novel_{m_i}Q)$, with $A$ its message, $S$ its mask cells and $Q$ its seed, as in the proof of Lemma~\ref{lem:zk-seeds}. A fold keeps the factors $\novel_{\zrow_i}$ and $\novel_{\zrow_i}\novel_{m_i}$, and the degree stays below $\kdim_i$. So no mask cell reaches an index below $\zrow_i$ and no seed an index below $\zrow_i+m_i$: only $\wmask{i}$ reads the mask cells, and it reads no seed. At the last level, the cell $\zfree$ is at the index $\zrow_i$ of a lane that is in the half $G$ of every round, and no weight reads that index, so $\zfree$ contributes to none of the four values of a round.
+
+The following table gives, at the indices $\zrow_i+p$ of the lane of $\zmask_j$ and of the last lane, the contribution of the masks to $F$ and to $XF$, and the two halves of the weight of round $j$, where $h_j:=\afa_{i,1}+\dots+\afa_{i,j-1}+(\ell_i-j)$ and $\ast$ is an entry that the weight does not read. At level $0$ a cell stands for its two parts, at $\zrow_0+p$ and $\zrow_0+4+p$, and the weight has the factor $y^b$ on part $b$:
+\[
+\begin{array}{c|cc|cc}
+p & F & XF & W^{(i,j-1)}(0,\cdot) & W^{(i,j-1)}(1,\cdot)\\\hline
+0 & \zmask_{j,0} & \ast & & \\
+1 & \zmask_{j,1} & \zmask_{j,0}+\zmask_{j,1} & 1 & 1\\
+2 & \zmask_{j,2} & \ast & & \\
+3 & \zmask_{j,3} & \zmask_{j,2}+\zmask_{j,3} & h_j & h_j+1
+\end{array}
+\]
+Let $\Delta$ denote the difference from the values with all mask cells zero. With $(XF)_c=F_{c-1}+F_c$ at an odd $c$ (Lemma~\ref{lem:mulx}), the table gives
+\[
+\Delta v_F=\inner{W^{(i,j-1)}(0,\cdot)+W^{(i,j-1)}(1,\cdot)}{\Delta F},\qquad\Delta\tabx{\iota}=\inner{W^{(i,j-1)}(\iota,\cdot)}{\Delta(XF)}.
+\]
+Thus $\Delta v_F$ gives $\zmask_{j,3}$, $\Delta(\tabx{0}+\tabx{1})$ gives $\zmask_{j,2}+\zmask_{j,3}$, and $\Delta\tabx{0}+h_j\Delta(\tabx{0}+\tabx{1})$ gives $\zmask_{j,0}+\zmask_{j,1}$. The half $G$ contains the last lane and the masks of the later rounds, so
+\[
+\Delta v_G=\zfix+\sum_{j'>j}\zmask_{j',1}+\mu_j,
+\]
+where $\mu_j$ depends only on earlier masks and the cells $\zmask_{j',3}$. Adding $\cmask{i}$ cancels $\zfix$ and the later cells $\zmask_{j',1}$. Hence rounds $j=1,\dots,\ell_i$ give $\zmask_{j,1}$ in order, and the mask sum then gives $\zfix$. This inverts the affine map on the $4\ell_i+1$ uniform cells.
+\end{proof}
+
+\subsubsection{The final mask}\label{sec:zk-last}
+
+The last level sends its folded lane. A new mask hides it, as in the base case of ZOOK \cite[Construction~7.2]{CFW26}, and the prover sends the mask together with the last oracle, as in \cite[Construction~11.1]{CFW26}. ZOOK combines the mask and the input with one scalar challenge. Here the combination is an affine fold, so the challenge is a pair, and the target has one more term, on $X$ times the folded lane.
+
+\begin{definition}[Final mask]\label{def:zk-last}
+Let $i=\nlev-1$. The \emph{final mask} is a uniform $\zmask_\star\in\E^{\kdim_i}$. Its oracle $\orc^{\star}[x]:=\mpoly_{\zmask_\star}(x)$, $x\in\dom_i$, is in the Merkle leaves of $\orc^{(i)}$: leaf $v$ is the column $\orc^{(i)}[\cdot,x_v]$ followed by $\orc^\star[x_v]$. For the folded lane $P^{(i,\ell_i)}$, its claim $(W,c):=(W^{(i,\ell_i)},\rc{i,\ell_i})$ and challenges $\afa_\star,\afb_\star\in\E$, let
+\[
+c_\star:=\inner{W}{\zmask_\star},\qquad v_X:=\inner{W}{X\,P^{(i,\ell_i)}},\qquad\mpoly_{g^\star}:=\mpoly_{\zmask_\star}+(\afa_\star+\afb_\star X)\,P^{(i,\ell_i)}.
+\]
+The \emph{answer} $g^\star\in\E^{\kdim_i}$ has the claim $\inner{W}{g^\star}=c_\star+\afa_\star\,c+\afb_\star\,v_X$.
+\end{definition}
+
+In \cite[Construction~7.2]{CFW26}, $\orc^\star$, $c_\star$ and $g^\star$ are $\mathbf{g}$, $\tilde\mu$ and $(f^\ast,r^\ast)$. The value $v_X$ is new: it depends on the folded lane, and the cell $\zfree$ hides it. In the compiled argument the verifier computes the queried values of $\orc^\star$ from the spot checks, so the prover does not send them \cite[Construction~11.1]{CFW26}.
+
+\begin{lemma}[Final round; cf.~{\cite[Lemma~7.3]{CFW26}}]\label{lem:zk-last}
+Let $i=\nlev-1$, with lanes and a weight as in Lemma~\ref{lem:zk-masks}. For all challenges, $v_X$ is $\zfree$ plus a term that depends on neither $\zfree$ nor $\zmask_\star$, and $g^\star$ is $\zmask_\star$ plus a vector that does not depend on $\zmask_\star$. So the mask sum, the $4\ell_i$ values of the level, $v_X$ and $g^\star$ are uniform and independent, and the target check and the spot checks determine $c_\star$ and the queried values of $\orc^\star$.
+\end{lemma}
+
+\begin{proof}
+The last lane is in the half $G$ of every round, so the coefficient of index $\zrow_i$ of $P^{(i,\ell_i)}$ is $\zfree$ plus terms without $\zfree$, and $\zfree$ is in no other coefficient. As $\zrow_i$ is even, $X\novel_{\zrow_i}=\novel_{\zrow_i+1}$, and $W$ has the entry $1$ at the index $\zrow_i+1$, as $\wmask{i}$ has it on every lane. As in the proof of Lemma~\ref{lem:zk-masks}, $W$ reads no seed of $XP^{(i,\ell_i)}$, and the mask sum and the $4\ell_i$ values depend on neither $\zfree$ nor $\zmask_\star$.
+\end{proof}
+
+\subsubsection{Weights of a code switch}\label{sec:zk-switch}
+
+A code switch \cite[\S9]{CFW26}, the step from a level to the next, carries a message whose length need not be a power of two, so its claims have truncated weights.
+
+\begin{lemma}[Truncated tensor]\label{lem:zk-trunc}
+Let $\varphi(u)=\prod_{b<\kappa}\varphi_b(u_b)$ on $\cube{\kappa}$, and $N<2^{\kappa}$, of bits $N_b$. Then, for $r\in\E^\kappa$,
+\[
+\mle{\varphi|_N}(r)\;=\;\sum_{b\,:\,N_b=1}\ \prod_{b'<b}\mle{\varphi_{b'}}(r_{b'})\cdot(1+r_b)\,\varphi_b(0)\cdot\prod_{b'>b}\eq(N_{b'},r_{b'})\,\varphi_{b'}(N_{b'}),
+\]
+which costs $O(\kappa)$ operations with running products.
+\end{lemma}
+
+\begin{proof}
+Going down from the top bit, an index $c<N$ first differs from $N$ at a bit $b$ with $N_b=1$ and $c_b=0$; its bits below $b$ are free.
+\end{proof}
+
+This covers $\eq(z,\cdot)|_N$ and the column weights $W_x|_N$, which are the whole tensors if $N=2^\kappa$, and, with $N$ a power of two, a weight extended by zeros to a larger hypercube.
+
+\subsection{The protocol}\label{sec:zk-protocol}
+
+\begin{protocol}[WHIR/Ligerito with affine folds, with seeds, masks and pads]\label{fig:zk-protocol}
+\ \par\smallskip
+\emph{Parameters.} Those of Protocol~\ref{fig:protocol}, the domains $\dom_i$, the lane lengths $\kdim_i$ and the index bits $\kbar_i$ of \S\ref{sec:zk-prelims}, and query counts $\nq_i$ of their own (see the paragraph on the overhead).
+
+\smallskip
+\textbf{Commit}$(f : \cube{\nv} \to \K)$: $\mathbf{P}$ draws the seeds and the masks of level $0$ and sends the oracle $\orc^{(0)}[u,x]:=P^{(0,0)}_u(x)$, $u\in\cube{\ell_0}$, $x\in\dom_0$, for the lanes of Definition~\ref{def:zk-lanes}; its entries are $\K$ elements. $\mathbf{V}$ sends $z_0\leftarrow\E^{\nv}$; $\mathbf{P}$ sends $\cood{0}\in\E$ (honestly $\mle{f}(z_0)$). The OOD claim $(\eq(z_0,\cdot),\cood{0})$ joins the claims the opening proves. The encoder and the Merkle leaves skip the lanes that are not in the oracle, which replaces the optimizations of \S\ref{sec:pcs-opt}.
+
+\smallskip
+\textbf{Open}$\bigl(\{(W_k, c_k)\}_{k = 1, \dots, J_0}\bigr)$, $1\le J_0\le511$ weighted claims about $f$, the OOD claim among them: $\mathbf{P}$ sends $\cmask{0}\in\E$ (Definition~\ref{def:zk-masks}). $\mathbf{V}$ sends $\lambda_0 \leftarrow \E$. The mask claim $(\wmask{0},\cmask{0})$ takes the coefficient $1$, and the running claim is $(W^{(0,0)}, \rc{0,0}) := \bigl(\wmask{0}+\sum_{k} \lambda_0^{k} W_k,\; \cmask{0}+\sum_{k} \lambda_0^{k} c_k\bigr)$, each $W_k$ being zero outside the entries of $f$. For $i = 0, 1, \dots, \nlev - 1$:
+\begin{enumerate}[itemsep=0.5pt,topsep=2pt]
+\item \emph{(fold rounds)} Step 1 of Protocol~\ref{fig:protocol}, with $\kbar_i$ in place of $\kappa_i$: the same four values, challenges $(\afa_{i,j},\afb_{i,j})$, weight $W^{(i,j)}$, claim $\rc{i,j}$ and lanes $P^{(i,j)}$, of degree less than $\kdim_i$. After the $\ell_i$ rounds, $w^{(i)}\in\E^{\dom_i}$ is the oracle $\orc^{(i)}$ folded by the same challenges, and
+\[
+P^{(i,\ell_i)}=\mpoly_{f^{(i+1)}},\qquad f^{(i+1)}\in\E^{\kdim_i},\qquad \inner{W^{(i,\ell_i)}}{f^{(i+1)}}=\rc{i,\ell_i}.
+\]
+No high part is set aside.
+\item If $i < \nlev - 1$:
+\begin{enumerate}[itemsep=0.5pt,topsep=1pt,label=(\alph*)]
+\item \emph{(commit)} $\mathbf{P}$ draws $\zpad_{i+1}\leftarrow\E$ and the seeds and the masks of level $i+1$, and sends the mask sum $\cmask{i+1}$ and the oracle $\orc^{(i+1)}[u,x]:=P^{(i+1,0)}_u(x)$, $x\in\dom_{i+1}$, for the lanes of Definition~\ref{def:zk-lanes} on $\bar f^{(i+1)}=f^{(i+1)}\,\|\,\zpad_{i+1}$. If $i+1=\nlev-1$, $\mathbf{P}$ also draws the final mask $\zmask_\star$ and sends its oracle $\orc^\star$ in the same batch (Definition~\ref{def:zk-last}).
+\item \emph{(ood)} $\mathbf{V}$ sends $\zpadw_{i+1}\leftarrow\E$ and $z_{i+1} \leftarrow \E^{\kbar_i}$; $\mathbf{P}$ sends $\cood{i+1} \in \E$ (honestly $\mle{f^{(i+1)}}(z_{i+1})+\zpadw_{i+1}\zpad_{i+1}$). The honest $\mathbf{P}$ takes the next valid nonce (\S\ref{sec:grinding}) while $\zpadw_{i+1}\in\K$.
+\item \emph{(query)} $\mathbf{V}$ sends $\nq_i$ i.i.d.\ query points $(x_{i,q})_{q<\nq_i} \leftarrow (\dom_i)^{\nq_i}$, and $\lambda_{i+1}\leftarrow\E$.
+\item \emph{(read)} $\mathbf{V}$ reads the columns $\orc^{(i)}[\cdot, x_{i,q}]$, with $0$ for the lanes that are not in the oracle, and folds each to $c_{i,q} := w^{(i)}(x_{i,q})$ (honestly $P^{(i,\ell_i)}(x_{i,q})$).
+\item \emph{(next level)} The $J_{i+1}:=\nq_i+3$ claims of level $i+1$ (the mask, residual, OOD and consistency claims) are batched into one running claim about the new lanes:
+\[
+\begin{gathered}
+W^{(i+1,0)} := \wmask{i+1}+\lambda_{i+1}\,W^{(i,\ell_i)} + \lambda_{i+1}^2\,\bigl(\eq(z_{i+1},\cdot)|_{\kdim_i}\,\|\,\zpadw_{i+1}\bigr) + \lambda_{i+1}^3\textstyle\sum_q \lambda_{i+1}^{q}\, W_{x_{i,q}}|_{\kdim_i},\\
+\rc{i+1,0} := \cmask{i+1} + \lambda_{i+1}\,\rc{i,\ell_i} + \lambda_{i+1}^2\,\cood{i+1} + \lambda_{i+1}^3\textstyle\sum_{q}\lambda_{i+1}^{q}c_{i,q},
+\end{gathered}
+\]
+the last three weights being vectors on $\bar f^{(i+1)}$, zero on every other coefficient and lane. The residual weight $W^{(i,\ell_i)}$ is zero from index $\kdim_i$ on, so it does not weigh the pad.
+\end{enumerate}
+\item If $i = \nlev - 1$: \emph{(final)} the steps of \cite[Construction~7.2]{CFW26}, with the final mask of Definition~\ref{def:zk-last}:
+\begin{enumerate}[itemsep=0.5pt,topsep=1pt,label=(\alph*)]
+\item \emph{(mask values)} $\mathbf{P}$ sends $c_\star,v_X\in\E$ (honestly $\inner{W^{(i,\ell_i)}}{\zmask_\star}$ and $\inner{W^{(i,\ell_i)}}{X\,P^{(i,\ell_i)}}$).
+\item \emph{(combination randomness)} $\mathbf{V}$ sends $\afa_\star,\afb_\star\leftarrow\E$.
+\item \emph{(answer)} $\mathbf{P}$ sends $g^\star\in\E^{\kdim_i}$ (honestly the coefficients of $\mpoly_{\zmask_\star}+(\afa_\star+\afb_\star X)\,P^{(i,\ell_i)}$).
+\item \emph{(spot checks)} $\mathbf{V}$ sends $\nq_i$ i.i.d.\ queries $x_{i,q} \leftarrow \dom_i$, reads the columns $\orc^{(i)}[\cdot,x_{i,q}]$ and the values $\orc^\star[x_{i,q}]$, computes $w^{(i)}(x_{i,q})$ as in 2(d) and checks
+\[
+\mpoly_{g^\star}(x_{i,q})\;\qeq\;\orc^\star[x_{i,q}]+(\afa_\star+\afb_\star\,x_{i,q})\,w^{(i)}(x_{i,q}).
+\]
+\item \emph{(target check)} $\kbar_i$ sumcheck rounds of degree two reduce $\inner{W^{(i,\ell_i)}}{g^\star}\qeq c_\star+\afa_\star\,\rc{i,\ell_i}+\afb_\star\,v_X$ to a point $\fc\in\E^{\kbar_i}$, and $\mathbf{V}$ checks the last running claim against $\mle{W^{(i,\ell_i)}}(\fc)\cdot\mle{g^\star}(\fc)$.
+\end{enumerate}
+\end{enumerate}
+$\mathbf{V}$ evaluates $\mle{W^{(\nlev-1,\ell_{\nlev-1})}}(\fc)$ itself, unrolling step 2(e) level by level as in Protocol~\ref{fig:protocol}: the truncated weights by Lemma~\ref{lem:zk-trunc}, and each $\wmask{i}$ from its two entries (four at level $0$). $\mathbf{V}$ accepts iff every check above passed.
+\end{protocol}
+
+\paragraph{Overhead.} Level $i$ has rate $\kdim_i/\blen_i$ and degree bound $\kdim_i-1$, both larger than in Protocol~\ref{fig:protocol}, so it can require more queries. A lane gains $\kdim_i-\zrow_i$ coefficients and the alignment of $\zrow_i$, a number that does not grow with its length, so the increase is large only for short lanes. We therefore take $\ell_0:=\min(6,\nv-13)$, so that $\kappa_0\ge13$, the least bound for which the overhead never exceeds that of padding the stack to $2^{\nv+1}$ elements. Every later level folds $\ell_i:=4$ variables, a level being added while more than $5$ variables remain, and $\rexp_{i+1}:=\rexp_i+3$ throughout. We take query counts $\nq_i$ for which the errors of Theorem~\ref{thm:zk-rbr} are at most $2^{-125}$ after the grind of each message (\S\ref{sec:grinding}). The table reports the resulting increase of the expected size of an opening over Protocol~\ref{fig:protocol} with the same $\ell_i$ and $\rexp_i$, whose query counts follow the same rule, in percent, for a full stack of $2^{\nv}$ elements and the parameter $\rexp_0$.
+\begin{center}
+\small\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{c|rrrrrrrrrrrrrrrrr}
+ & \multicolumn{17}{c}{$\nv$}\\
+$\rexp_0$ & $16$ & $17$ & $18$ & $19$ & $20$ & $21$ & $22$ & $23$ & $24$ & $25$ & $26$ & $27$ & $28$ & $29$ & $30$ & $31$ & $32$\\
+\hline
+$1$ & 11.2 & 10.2 & 9.2 & 7.8 & 8.0 & 5.2 & 3.2 & 1.6 & 2.7 & 1.8 & 0.9 & 0.8 & 1.1 & 1.1 & 0.6 & 0.5 & 0.8 \\
+$2$ & 8.4 & 7.7 & 6.7 & 5.3 & 8.4 & 5.5 & 3.6 & 2.3 & 3.6 & 2.3 & 1.1 & 0.9 & 1.8 & 1.0 & 0.6 & 0.7 & 0.7 \\
+$3$ & 8.2 & 7.6 & 6.6 & 5.3 & 8.2 & 5.8 & 3.7 & 2.9 & 3.4 & 2.5 & 1.9 & 1.1 & 1.8 & 1.7 & 0.4 & 0.5 & 0.8 \\
+$4$ & 7.4 & 7.0 & 6.2 & 5.1 & 7.6 & 5.2 & 2.7 & 2.3 & 3.0 & 2.9 & 1.7 & 1.3 & 2.1 & 1.0 & 0.9 & 1.1 & 0.5 \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Zero knowledge}\label{sec:zk-hvzk}
+
+We prove that Protocol~\ref{fig:zk-protocol} is honest-verifier zero-knowledge with error zero (cf.~\cite[Definition~4.3]{CFW26}) for the first opening of a commitment in the interactive oracle model: a simulator outputs the distribution of the view. The proof composes the levels as in \cite[Construction~11.1]{CFW26}.
+
+\begin{definition}[View]\label{def:zk-view}
+The \emph{view} of the honest verifier in an opening consists of the messages of $\mathbf{V}$ and of $\mathbf{P}$ in \textbf{Open}, other than the oracles, and the queried columns of each level at their distinct points, with the values of $\orc^\star$ there at the last level.
+\end{definition}
+
+\begin{theorem}[Honest-verifier zero knowledge; cf.~{\cite[Construction~11.1]{CFW26}}]\label{thm:zk-hvzk}
+Let $\{(W_k,c_k)\}_k$ be true claims about $f$, the OOD claim among them, in the first opening of the commitment. There is a simulator that, on input the public parameters and these claims, outputs a string with the distribution of the view of the honest verifier of Protocol~\ref{fig:zk-protocol}.
+\end{theorem}
+
+\begin{proof}
+We define the simulator, as in the proof of \cite[Lemma~7.3]{CFW26}.
+\begin{enumerate}[itemsep=0.5pt,topsep=2pt]
+\item Sample the messages of $\mathbf{V}$ in \textbf{Open} as in an honest run, each $\zpadw_{i+1}\notin\K$.
+\item For each level $i$, sample $\cmask{i}\leftarrow\E$, the four values of each fold round from $\E$ and, for each distinct query point, a uniform column, over $\K$ if $i=0$ and over $\E$ otherwise. If $i<\nlev-1$, sample $\cood{i+1}\leftarrow\E$.
+\item Sample $v_X\leftarrow\E$ and $g^\star\leftarrow\E^{\kdim_{\nlev-1}}$.
+\item Compute the running claims as $\mathbf{V}$ does. Set $c_\star$ and the queried values of $\orc^\star$ to the values that the target check and the spot checks determine, and the messages of the tail to those of the honest prover for $g^\star$.
+\end{enumerate}
+In the view, the messages of $\mathbf{V}$ are distributed as in step~1. We show that the values of steps~2 and~3 are uniform and independent, and that the values of step~4 are the same functions of them.
+
+\emph{One level.} Fix a level $i$, its carried message and the messages of $\mathbf{V}$. By Lemma~\ref{lem:zk-masks}, the mask sum and the $4\ell_i$ values are uniform, and they do not depend on the seeds. By Lemma~\ref{lem:zk-seeds}, for all masks, the columns at the distinct query points, at most $\nq_i$, are uniform and independent. If $i<\nlev-1$, the answer $\cood{i+1}$ is uniform given these values, as $\zpadw_{i+1}\neq0$ and the pad $\zpad_{i+1}$ is uniform and independent of the lanes of level $i$.
+
+\emph{Composition.} The carried message of level $i+1$ is a function of the lanes of level $i$, of the pad and of the challenges, and the seeds and the masks of level $i+1$ are independent of it. So the statement for level $i+1$ holds conditioned on the view of the levels before it (cf.~\cite[Theorem~4.7]{CFW26}), and the values of step~2 are uniform and independent over all levels.
+
+\emph{Final round.} By Lemma~\ref{lem:zk-last}, $v_X$ and $g^\star$ are uniform and independent of the mask sum and the fold values of the level. They are also independent of its columns, as $v_X$ reads no seed and $\zmask_\star$ is independent of the lanes. The target check and the spot checks determine $c_\star$ and the queried values of $\orc^\star$. The claims are true and the prover is honest, so each running claim is true, and the messages of the tail are a function of $g^\star$, of the weight and of the challenges.
+\end{proof}
+
+\subsection{Soundness}\label{sec:zk-soundness}
+
+The analysis of \S\ref{sec:soundness} applies to Protocol~\ref{fig:zk-protocol} with three changes: the mask claim in each batch, the pad in the OOD test, and the final round.
+
+\paragraph{Thresholds.} As in \S\ref{sec:soundness}, level $i$ has a parameter $\agr_i\le\blen_i$. Its degree bound is $\dgr^{(i)}:=\kdim_i-1$, and $\agr^{(i,j)}:=\agr_i-(\ell_i-j)$ for $0\le j\le\ell_i$. At the last level the final round is round $\ell_i+1$, so $\agr^{(i,j)}:=\agr_i-(\ell_i+1-j)$ for $0\le j\le\ell_i+1$. Let $L_i:=\jl(\agr^{(i,0)},\dgr^{(i)})$.
+
+\begin{theorem}[RBR soundness; cf.~Theorem~\ref{thm:rbr}]\label{thm:zk-rbr}
+Under the hypothesis of Theorem~\ref{thm:rbr} for these thresholds, and with false input claims as defined there, Protocol~\ref{fig:zk-protocol} has the RBR soundness errors of Theorem~\ref{thm:rbr}, with $\kbar_{\nlev-1}$ tail rounds and the final pair $(\afa_\star,\afb_\star)$ as the fold challenge of round $\ell_i+1$ of the last level, except at the following verifier messages:
+\[
+\begin{array}{llcl}
+\textnormal{batching } \lambda_0: & \varepsilon^{\mathrm{batch}} &=& \dfrac{J_0\, L_0}{|\E|} , \\[2ex]
+\textnormal{OOD message } (\zpadw_i,z_i),\ i\ge1: & \varepsilon^{\mathrm{ood}}_i &=& \dbinom{L_i}{2} \dfrac{\kbar_{i-1}}{|\E|} , \\[2ex]
+\textnormal{query message of the last level, } i=\nlev-1: & \varepsilon^{\mathrm{query}}_i &=& \Bigl(\dfrac{\agr_i-1}{\blen_i}\Bigr)^{\nq_i} .
+\end{array}
+\]
+\end{theorem}
+
+\begin{proof}
+The proof of Theorem~\ref{thm:rbr} applies with the lists $\lst^{(i,j)}:=\lst(\orc^{(i,j)};\agr^{(i,j)},\dgr^{(i)})$ and its invariant, with the following changes.
+
+\emph{Batching.} The prover sends the mask sum $\cmask{i}$ before $\lambda_i$. For a member $U$ of the list, the mask claim adds the constant term $\inner{\wmask{i}}{U}-\cmask{i}$ to the polynomial $\sum_{k\ge1}\lambda_i^kd_k$ of the other claims. If some $d_k$ is nonzero, the sum is nonzero, of degree at most $J_0$ at level $0$ and at most $J_{i+1}-1$ at level $i+1$.
+
+\emph{OOD message.} The claims of level $i+1$ other than the mask claim weigh the \emph{carried message} $(g_U,\theta_U)\in\E^{\kdim_i}\times\E$ of a member $U$, its coefficients at the positions of $\bar f^{(i+1)}$. For two members with distinct carried messages, the OOD values differ by $\mle{g_U-g_{U'}}(z_{i+1})+\zpadw_{i+1}\,(\theta_U-\theta_{U'})$, a nonzero polynomial in $(\zpadw_{i+1},z_{i+1})$ of total degree at most $\kbar_i$, so by Lemma~\ref{lem:sz} it vanishes with probability at most $\kbar_i/|\E|$. So at most one carried message has the value $\cood{i+1}$, and the argument for the query message applies to the polynomial $\mpoly_{g^\ast}$ of its first $\kdim_i$ entries, of degree at most $\dgr^{(i)}$, with no high part.
+
+\emph{Final pair.} Let $i=\nlev-1$, $(W,c)=(W^{(i,\ell_i)},\rc{i,\ell_i})$ and $w^\star:=\orc^\star+(\afa_\star+\afb_\star x)\,w^{(i)}$. The final round is a fold round of Protocol~\ref{fig:protocol} on the two lanes $w^{(i)}$ (the half $F$) and $\orc^\star$ (the half $G$), with the weight $W$ on $F$ and $0$ on $G$, the claim $(W,c)$ and the four values $(v_G,v_F,\tabx{0},\tabx{1})=(c_\star,c,v_X,0)$. Its new claim is the claim of step 3(e) with weight and value multiplied by $1+\afa_\star$, so a polynomial that satisfies the claim of step 3(e) satisfies it. By Lemma~\ref{lem:fold-list} at the threshold $\agr_i$, no member of $\lst(w^\star;\agr_i,\dgr^{(i)})$ satisfies the claim of step 3(e), except with the probability of a fold round. The last query message and the tail rounds are those of Theorem~\ref{thm:rbr}, with $w^\star$ and $g^\star$ in place of $w^{(i)}$ and $f^{(\nlev)}$.
+\end{proof}

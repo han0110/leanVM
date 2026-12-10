@@ -133,6 +133,19 @@
 \newcommand{\iz}{\mathsf{M}}             % its Z-degree bound          (M in CWYZ26)
 \newcommand{\ithr}{\mathsf{T}}           % the persistence threshold   (B in CWYZ26)
 
+% ---------- zero knowledge (Annex E) ----------
+% The objects that the prover adds to the lanes of Annex B, and the values that go with them.
+\newcommand{\zseed}{\mathbf{r}}          % the seed of a lane              (r in CFW26)
+\newcommand{\zmask}{\mathbf{s}}          % the mask of a fold round, or the mask cells of a lane (s in CFW26)
+\newcommand{\zpad}{\theta}               % the pad of an OOD answer        (r_ood in CFW26)
+\newcommand{\zpadw}{\gamma}              % the pad's nonzero coefficient
+\newcommand{\zrow}{\varrho}              % the index of the first mask cell of a lane
+\newcommand{\zfix}{\zmask_{0}}           % the mask of one cell for the mask sum, in the last lane
+\newcommand{\zfree}{\zmask_{\ell_i+1}}   % the mask of one cell for the final round, in the last lane of the last level
+\newcommand{\wmask}[1]{W^{\mathrm{s}}_{#1}} % the mask weight of level #1
+\newcommand{\cmask}[1]{c_{\mathrm{s},#1}}  % the mask sum of level #1 (mu-tilde in CFW26)
+\newcommand{\kbar}{\bar\kappa}           % bits of a coefficient index of a lane
+
 % ---------- novel basis and additive NTT (Annex D) ----------
 \newcommand{\subsp}{\mathcal{U}}         % F_2-subspace                (was U_i)
 \newcommand{\vansub}{\mathcal{V}}        % subspace vanishing poly     (was W_i)
