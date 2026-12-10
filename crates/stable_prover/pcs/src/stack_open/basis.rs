@@ -111,7 +111,7 @@ impl Ring {
 }
 
 /// The factored terms of the opening's weight.
-pub(crate) struct Terms {
+pub struct Terms {
     /// Bits of a lane block.
     pub(crate) lane_vars: usize,
     claims: Vec<ClaimBlocks>,
@@ -299,7 +299,7 @@ impl<'a> Projection<'a> {
 ///
 /// `lane_vars` must be at least [`LOW_VARS`], and every claim must lie inside `2^log_n` words. The ring claims lie at
 /// `ring_offset`, a multiple of `2^vars` for a ring claim's point of `vars` variables.
-pub(super) fn initial_basis(
+pub fn initial_basis(
     log_n: usize,
     lane_vars: usize,
     claims: &[StackClaim],

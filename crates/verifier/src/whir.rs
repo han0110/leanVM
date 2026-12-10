@@ -88,11 +88,11 @@ pub fn derive_config(log_n: usize, log_inv_rate: usize) -> Result<WhirConfig, Ve
 }
 
 /// Regroup a level's leaf words into the E values they encode, two per lane.
-fn ext_row(words: &[K]) -> Vec<E> {
+pub fn ext_row(words: &[K]) -> Vec<E> {
     words.as_chunks().0.iter().map(|&[c0, c1]| E::new(c0.0, c1.0)).collect()
 }
 
-fn sample_queries(transcript: &mut Transcript, block_length: u64, count: usize) -> Result<Vec<u64>, VerifierError> {
+pub fn sample_queries(transcript: &mut Transcript, block_length: u64, count: usize) -> Result<Vec<u64>, VerifierError> {
     let depth = log2_strict(block_length)?;
     let per_word = 128 / depth;
     let mut result = Vec::with_capacity(count);
@@ -164,21 +164,21 @@ fn novel_basis(what: &[K], count: usize) -> Vec<K> {
 }
 
 /// `P(x) = sum_c p_c X_c(x)`, `p` the coefficients in the novel basis.
-fn novel_eval(coefficients: &[E], what: &[K]) -> E {
+pub fn novel_eval(coefficients: &[E], what: &[K]) -> E {
     let basis = novel_basis(what, coefficients.len());
     coefficients.iter().zip(basis).map(|(&p, b)| p * b).sum()
 }
 
 /// The challenges of one fold round that act on the oracle: `P = G + (alpha + beta X) F`.
 #[derive(Clone, Copy)]
-struct FoldRound {
-    alpha: E,
-    beta: E,
+pub struct FoldRound {
+    pub alpha: E,
+    pub beta: E,
 }
 
 /// One opened row, its lanes in eq_kernel order, folded at its domain point `x` round by round as the prover folds
 /// the lanes, `F` and `G` the lanes `2m` and `2m + 1` (the pairing of \[CWYZ26\], Theorem 5.2).
-fn fold_row(mut values: Vec<E>, x: K, rounds: &[FoldRound]) -> E {
+pub fn fold_row(mut values: Vec<E>, x: K, rounds: &[FoldRound]) -> E {
     for round in rounds {
         let (affine, half) = (round.alpha + round.beta * x, values.len() / 2);
         for i in 0..half {

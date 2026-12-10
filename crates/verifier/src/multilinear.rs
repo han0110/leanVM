@@ -143,6 +143,6 @@ pub fn stack_offsets(sizes: &[usize]) -> (Vec<u64>, usize) {
     (offsets, log2_ceil(total))
 }
 
-fn selector_point(selector: u64, length: usize) -> Vec<E> {
+pub fn selector_point(selector: u64, length: usize) -> Vec<E> {
     (0..length).map(|bit| E::new(selector >> bit & 1, 0)).collect()
 }

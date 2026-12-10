@@ -70,7 +70,8 @@ fn butterfly(top: &mut [F64], bot: &mut [F64], t: F64) {
 }
 
 /// The words of `msg` repeated end to end, from word `at`, over `out`.
-fn copy_cyclic(msg: &[F64], at: usize, mut out: &mut [F64]) {
+#[doc(hidden)]
+pub fn copy_cyclic(msg: &[F64], at: usize, mut out: &mut [F64]) {
     let mut at = at % msg.len();
     while !out.is_empty() {
         let n = out.len().min(msg.len() - at);
@@ -81,7 +82,8 @@ fn copy_cyclic(msg: &[F64], at: usize, mut out: &mut [F64]) {
 
 /// A buffer of `len` words written once, by the pool, [`ITEM`] words at a time: `fill(w, out)` writes the words from
 /// `w`, and may run past `len`. It saves the zero fill of a buffer then overwritten.
-fn written(len: usize, fill: impl Fn(usize, &mut [F64]) + Sync) -> Vec<F64> {
+#[doc(hidden)]
+pub fn written(len: usize, fill: impl Fn(usize, &mut [F64]) + Sync) -> Vec<F64> {
     crate::collect_chunks(len, |i| {
         let mut out = [F64::ZERO; ITEM];
         fill(i * ITEM, &mut out);
@@ -187,7 +189,8 @@ impl AdditiveNttF64 {
 
     /// Layers `layer..layer + g` over block `index` of `layer`, on equal runs of words at one place in each of its `2^g`
     /// blocks of `layer + g`, [`RUN`] words of each at a time.
-    fn layers(&self, runs: &mut [&mut [F64]], layer: usize, index: usize) {
+    #[doc(hidden)]
+    pub fn layers(&self, runs: &mut [&mut [F64]], layer: usize, index: usize) {
         let g = runs.len().ilog2() as usize;
         // Layer `layer + i` pairs the runs `2^(g - 1 - i)` apart, under one twiddle per `2^(g - i)` runs.
         let pairs: Vec<(usize, usize, F64)> = (0..g)
@@ -210,7 +213,8 @@ impl AdditiveNttF64 {
 
     /// Layers `layer..` over block `index` of `layer`, depth first: three per pass while the block is larger than a
     /// task's [`CHUNK`], as each pass goes to memory, then the rest in cache, after which the block goes to `done`.
-    fn transform_block<O>(
+    #[doc(hidden)]
+    pub fn transform_block<O>(
         &self,
         block: &mut [F64],
         out: &mut [O],

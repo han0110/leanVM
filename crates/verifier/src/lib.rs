@@ -41,15 +41,24 @@ pub use hash::Digest;
 pub use multilinear::stack_offsets;
 pub use whir::{Subspace, WhirConfig, derive_config, subspace_roots};
 
+// What `lean_pcs_verifier` reuses of the WHIR opening.
+#[doc(hidden)]
+pub use field::powers;
+#[doc(hidden)]
+pub use multilinear::{dot, eq_eval, multilinear_eval, selector_point};
+#[doc(hidden)]
+pub use ring_switch::RING_MAP_WIDTH;
+#[doc(hidden)]
+pub use transcript::{Transcript, sumcheck};
+#[doc(hidden)]
+pub use whir::{FoldRound, ext_row, fold_row, novel_eval, sample_queries};
+
 use bus::{ColumnClaim, N_TREES, table_sumcheck, verify_bus_balance};
-use field::powers;
 use hash::{ROUNDS, STATE_LANES};
 use keccak::{KeccakShape, verify_keccak};
 use layout::{GLOBAL_COLUMN_BASES, KECCAK_OUT, MEMORY_0, MEMORY_1, N_TABLES, OP_KECCAK, QKECCAK, build_layout};
-use multilinear::{dot, eq_eval, multilinear_eval};
 use ring_switch::ring_switch;
 use std::ops::Range;
-use transcript::Transcript;
 use whir::verify_whir;
 
 /// Why a proof was rejected.
@@ -122,7 +131,8 @@ impl std::fmt::Display for VerifierError {
 
 impl std::error::Error for VerifierError {}
 
-fn require(condition: bool, error: VerifierError) -> Result<(), VerifierError> {
+#[doc(hidden)]
+pub fn require(condition: bool, error: VerifierError) -> Result<(), VerifierError> {
     if condition { Ok(()) } else { Err(error) }
 }
 
@@ -131,14 +141,16 @@ fn require(condition: bool, error: VerifierError) -> Result<(), VerifierError> {
 pub const MAX_STACKED_CLAIMS: usize = 512;
 
 /// The weight a claim puts on the stack, and the value it claims for it.
-type StackClaim<'a> = (Box<dyn Fn(&[E]) -> E + 'a>, E);
+#[doc(hidden)]
+pub type StackClaim<'a> = (Box<dyn Fn(&[E]) -> E + 'a>, E);
 
 /// Discharge every claim on the committed stack in one opening: the same powers of one challenge
 /// batch the values into the target, and the weights into the basis WHIR evaluates at its terminal point.
 ///
 /// The challenge is drawn right after the ring switch's map challenges, one verifier message under their one grind
 /// (`BATCH_GRINDING_BITS`), so it takes no grind of its own.
-fn verify_stacked_opening(
+#[doc(hidden)]
+pub fn verify_stacked_opening(
     transcript: &mut Transcript,
     root: Digest,
     stack_log: usize,
@@ -167,7 +179,8 @@ fn verify_stacked_opening(
 
 /// An OOD sample, read right after its commitment: a grind of `bits`, a point `z` of the committed variables, then the
 /// committed multilinear at `z`. Level 0's claim follows every other stacked claim.
-fn read_ood(transcript: &mut Transcript, vars: usize, bits: u32) -> Result<StackClaim<'static>, VerifierError> {
+#[doc(hidden)]
+pub fn read_ood(transcript: &mut Transcript, vars: usize, bits: u32) -> Result<StackClaim<'static>, VerifierError> {
     transcript.grind_check(bits)?;
     let z = transcript.samples(vars);
     let value = transcript.next_scalar()?;

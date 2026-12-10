@@ -27,6 +27,7 @@ use verifier::{BATCH_GRINDING_BITS, INITIAL_FOLDING_FACTOR, MAX_STACKED_CLAIMS, 
 
 mod basis;
 
+pub use basis::initial_basis;
 pub(crate) use basis::{LOW_VARS, Terms};
 
 /// A point claim on the stack: `eq(low_point, .)` on the aligned slice `[offset, offset + 2^|low_point|)`; `offset`

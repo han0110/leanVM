@@ -15,7 +15,7 @@ use std::sync::OnceLock;
 use primitives::field::{F64, F128};
 
 /// A coefficient: `K` or `E`, scaled by the `K` constants `A_t`.
-pub(crate) trait Coef: Copy + Default + std::ops::Add<Output = Self> {
+pub trait Coef: Copy + Default + std::ops::Add<Output = Self> {
     fn scale(self, k: F64) -> Self;
 }
 
@@ -46,7 +46,7 @@ fn constants() -> &'static [F64; 64] {
 
 /// `(X h)[c]`, coefficient `i` of `h` being `h(i)`, zero past its end.
 #[inline(always)]
-pub(crate) fn x_coef<T: Coef>(h: impl Fn(usize) -> T, c: usize) -> T {
+pub fn x_coef<T: Coef>(h: impl Fn(usize) -> T, c: usize) -> T {
     match c {
         0 => T::default(),
         _ if c & 1 == 1 => h(c - 1) + h(c),
@@ -55,7 +55,7 @@ pub(crate) fn x_coef<T: Coef>(h: impl Fn(usize) -> T, c: usize) -> T {
 }
 
 /// `(X h)[c]`.
-pub(crate) fn x_at<T: Coef>(h: &[T], c: usize) -> T {
+pub fn x_at<T: Coef>(h: &[T], c: usize) -> T {
     x_coef(|i| h.get(i).copied().unwrap_or_default(), c)
 }
 

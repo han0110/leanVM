@@ -54,7 +54,8 @@ fn fold_pairs(x: &[F128], r: F128) -> Vec<F128> {
 }
 
 /// [`dot`] with the pool.
-fn dot_par(a: &[F128], b: &[F128]) -> F128 {
+#[doc(hidden)]
+pub fn dot_par(a: &[F128], b: &[F128]) -> F128 {
     assert_eq!(a.len(), b.len());
     let chunk = |t: usize| t * CHUNK..((t + 1) * CHUNK).min(a.len());
     parallel::map_reduce(
@@ -66,12 +67,12 @@ fn dot_par(a: &[F128], b: &[F128]) -> F128 {
 }
 
 /// A committed oracle: its codeword, kept whole, a row per domain point, and the Merkle tree over the rows.
-pub(crate) struct ProverData {
-    codeword: Vec<F64>,
+pub struct ProverData {
+    pub codeword: Vec<F64>,
     /// The row's width. A level-0 leaf is `2^ell_0` `K` words, the last lane first: the committed lanes' row behind
     /// the others' zeros. A deeper level's row is its leaf: `E` lanes, lane 0 first, two words each.
-    row_words: usize,
-    tree: MerkleTree,
+    pub row_words: usize,
+    pub tree: MerkleTree,
 }
 
 impl ProverData {
@@ -79,16 +80,16 @@ impl ProverData {
         &self.codeword[q * self.row_words..][..self.row_words]
     }
 
-    fn block_len(&self) -> usize {
+    pub fn block_len(&self) -> usize {
         self.codeword.len() / self.row_words
     }
 
-    pub(crate) fn root(&self) -> Hash {
+    pub fn root(&self) -> Hash {
         self.tree.root()
     }
 
     /// The Merkle opening of the rows at `queries`.
-    fn open(&self, queries: &[usize]) -> Vec<u8> {
+    pub fn open(&self, queries: &[usize]) -> Vec<u8> {
         self.tree.open(queries, |q| self.row(q))
     }
 }
@@ -155,26 +156,26 @@ fn commit_ext(message: &[F128], log_msg_cols: usize, log_lanes: usize, log_inv_r
 
 /// The challenges of one fold round.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct FoldChallenges {
-    pub(crate) alpha: F128,
+pub struct FoldChallenges {
+    pub alpha: F128,
     pub(crate) beta: F128,
 }
 
 /// What a fold round sends, with `W_i` the weight on the lanes whose folded bit is `i`:
 /// `[v_G, v_F, t_0, t_1] = [<W_0, G>, <W_0 + W_1, F>, <W_0, X F>, <W_1, X F>]`.
-pub(crate) type FoldTable = [F128; 4];
+pub type FoldTable = [F128; 4];
 
 /// A level's fold rounds: each pairs the lanes `F` (folded bit 0) and `G` (folded bit 1) and sends their
 /// [`FoldTable`]; after `(alpha, beta)` the lanes become `P = G + (alpha + beta X) F`, one coefficient longer, and the
 /// weight `W(alpha, .)`. The weight covers a lane's low `2^mu` coefficients only, and so do the inner products: the
 /// low coefficients of `X F` depend only on those of `F`.
-pub(crate) trait FoldRounds {
+pub trait FoldRounds {
     fn table(&mut self) -> FoldTable;
     fn fold(&mut self, ch: &FoldChallenges);
 }
 
 /// Level `level`'s `k` fold rounds: each round's table, then `(alpha, beta)` after a grind.
-fn fold_rounds(ps: &mut ProverState, lanes: &mut impl FoldRounds, level: usize, k: usize) {
+pub fn fold_rounds(ps: &mut ProverState, lanes: &mut impl FoldRounds, level: usize, k: usize) {
     for round in 0..k {
         let _span = tracing::info_span!("Fold round", level, round).entered();
         ps.add_scalars(&lanes.table());
@@ -190,10 +191,10 @@ fn fold_rounds(ps: &mut ProverState, lanes: &mut impl FoldRounds, level: usize, 
 /// A deeper level's lanes and weight in the clear: coefficient `c` of lane `l` at `c * stride + l`, the lanes' low
 /// coefficients then the high ones the level's folds have added, and the weight over the low ones. A round's pair `q`
 /// is then `(F, G) = (f[2q], f[2q + 1])` under the weights `(w[2q], w[2q + 1])`.
-pub(crate) struct Dense {
-    pub(crate) f: Vec<F128>,
-    pub(crate) w: Vec<F128>,
-    pub(crate) stride: usize,
+pub struct Dense {
+    pub f: Vec<F128>,
+    pub w: Vec<F128>,
+    pub stride: usize,
 }
 
 impl Dense {
@@ -244,7 +245,7 @@ impl FoldRounds for Dense {
 /// `count` query positions in `0..block_len` in transcript order, duplicates kept: each challenge `c_0 + c_1 y`, as
 /// the integer `c_0 + 2^64 c_1`, gives `floor(128 / log_2(block_len))` of them, its runs of `log_2(block_len)` bits
 /// from the low end, as `verifier`'s `whir.rs` reads them.
-fn sample_queries(ps: &mut ProverState, block_len: usize, count: usize) -> Vec<usize> {
+pub fn sample_queries(ps: &mut ProverState, block_len: usize, count: usize) -> Vec<usize> {
     let d = block_len.trailing_zeros() as usize;
     let mut out = Vec::with_capacity(count);
     while out.len() < count {

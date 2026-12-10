@@ -35,7 +35,8 @@ fn coefs<T: Copy + Default>(lane: &[T], c: usize) -> [T; 8] {
 }
 
 /// The lanes that carry data.
-enum Lanes {
+#[doc(hidden)]
+pub enum Lanes {
     /// Round 1's: the committed stack, lanes of `len` words end to end.
     Stack { words: Vec<F64>, len: usize },
     /// A later round's: lanes of `len` coefficients, `stride` apart, zeros between.
@@ -47,7 +48,7 @@ enum Lanes {
 }
 
 impl Lanes {
-    fn count(&self) -> usize {
+    pub fn count(&self) -> usize {
         match self {
             Lanes::Stack { words, len } => words.len() / len,
             Lanes::Folded { coefs, stride, .. } => coefs.len() / stride,
@@ -89,15 +90,16 @@ impl Lanes {
     }
 }
 
-pub(crate) struct LaneRounds {
-    terms: Terms,
+#[doc(hidden)]
+pub struct LaneRounds {
+    pub terms: Terms,
     /// `A`: a row of `n_terms` for every lane of the round, absent ones included.
-    a: Vec<F128>,
-    lanes: Lanes,
+    pub a: Vec<F128>,
+    pub lanes: Lanes,
     /// The projections of the lanes that carry data, a row per lane.
-    p: Vec<F128>,
+    pub p: Vec<F128>,
     /// The projections of `X F`, a row per pair, from a round's table to its fold.
-    pxf: Vec<F128>,
+    pub pxf: Vec<F128>,
 }
 
 impl LaneRounds {
@@ -117,7 +119,7 @@ impl LaneRounds {
     }
 
     /// The one lane left, low coefficients then high, and the weight lifted over its low coefficients.
-    pub(crate) fn finish(self) -> (Vec<F128>, Vec<F128>) {
+    pub fn finish(self) -> (Vec<F128>, Vec<F128>) {
         assert_eq!(
             (self.lanes.count(), self.a.len()),
             (1, self.terms.n_terms()),

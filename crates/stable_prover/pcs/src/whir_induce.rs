@@ -14,7 +14,7 @@ use verifier::Subspace;
 ///
 /// `X_j` is the product of `What_k` over the bits `k` of `j`, so it splits into a factor `L(j_lo)` on the low bits
 /// and `H(j_hi)` on the high ones, and a run of coefficients that share `j_hi` is `sum_i (w_i H_i(j_hi)) L_i(j_lo)`.
-pub(crate) fn induce_basis(log_msg_cols: usize, queries: &[usize], weights: &[F128]) -> Vec<F128> {
+pub fn induce_basis(log_msg_cols: usize, queries: &[usize], weights: &[F128]) -> Vec<F128> {
     assert_eq!(queries.len(), weights.len());
     let lo = log_msg_cols / 2;
     let subspace = Subspace::new(log_msg_cols);

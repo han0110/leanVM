@@ -85,7 +85,7 @@ pub(crate) fn transpose_s_hat(s_hat_v: &[F128; 64]) -> [F64; DEGREE_E] {
 
 /// A ring claim's weight `Phi(eq(point, y))` over its suffix domain, `Phi` an F_2-linear map given by its images of
 /// the coordinate basis, the claim's batching scalar included.
-pub(crate) struct RingWeight {
+pub struct RingWeight {
     pub(crate) phi: [F128; DEGREE_E],
     pub(crate) point: Vec<F128>,
 }

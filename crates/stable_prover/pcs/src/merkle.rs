@@ -11,7 +11,7 @@ const CHUNK: usize = 1 << 10;
 /// Hashes rows into leaf digests, a leaf being `zeros(leaf_words - row_words) ‖ row`.
 ///
 /// The leaves' whole blocks of leading zeros are one sponge state, absorbed once for every leaf.
-pub(crate) struct LeafHasher {
+pub struct LeafHasher {
     state: [u64; STATE_LANES],
     row_bytes: usize,
     /// The bytes each leaf hashes past the shared prefix: its row, behind the zeros left over.
@@ -19,7 +19,7 @@ pub(crate) struct LeafHasher {
 }
 
 impl LeafHasher {
-    pub(crate) fn new(row_words: usize, leaf_words: usize) -> Self {
+    pub fn new(row_words: usize, leaf_words: usize) -> Self {
         assert!(0 < row_words && row_words <= leaf_words, "a leaf holds its row");
         let (row_bytes, leaf_bytes) = (8 * row_words, 8 * leaf_words);
         let zero_blocks = (leaf_bytes - row_bytes) / RATE;
@@ -31,7 +31,7 @@ impl LeafHasher {
     }
 
     /// The leaf digests of `rows`, one per row, into `out`.
-    pub(crate) fn hash(&self, rows: &[F64], out: &mut [Hash]) {
+    pub fn hash(&self, rows: &[F64], out: &mut [Hash]) {
         let (row_bytes, image) = (self.row_bytes, self.image);
         let rows: &[u8] = primitives::cast_slice(rows);
         assert_eq!(rows.len(), out.len() * row_bytes);
@@ -44,13 +44,13 @@ impl LeafHasher {
 }
 
 /// A Merkle tree with every level kept, the leaf digests first and the root last.
-pub(crate) struct MerkleTree {
+pub struct MerkleTree {
     levels: Vec<Vec<Hash>>,
 }
 
 impl MerkleTree {
     /// The tree over its leaf digests.
-    pub(crate) fn from_leaves(leaves: Vec<Hash>) -> Self {
+    pub fn from_leaves(leaves: Vec<Hash>) -> Self {
         assert!(leaves.len().is_power_of_two());
         let mut levels = vec![leaves];
         while let Some(children) = levels.last().filter(|level| level.len() > 1) {
