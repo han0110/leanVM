@@ -14,6 +14,7 @@ members = [
     "crates/claims",
     "crates/aggregation",
     "crates/lean_vm",
+    "crates/lean_pcs/*",
     "crates/stable_prover/*",
     "crates/experimental_prover/*",
     "crates/experimental_dispatch",
