@@ -138,6 +138,7 @@ REQUIRES = {
     "Proofs/fast": ("Spec",),
     "Proofs/common": ("Spec", "Security"),
     "Proofs/lean_vm": ("Spec", "Security"),
+    "Proofs/lean_pcs": ("Spec", "Security"),
     "Proofs/lean_sig_asm": ("Spec", "Bridge"),
     "Proofs/elf": ("Bridge",),
 }
@@ -146,6 +147,7 @@ PREFIXES = {
     "Proofs/fast": ("Fast",),
     "Proofs/common": ("Common",),
     "Proofs/lean_vm": ("LeanVM", "LeanVMTests"),
+    "Proofs/lean_pcs": ("LeanPcs", "LeanPcsTests"),
     "Proofs/elf": ("Elf", "RustcIngest"),
     "Proofs/lean_sig_asm": ("Native", "NativeRustc", "NativeRustcArm", "NativeRustcX64", "SphincsAsm",
                             "SphincsAsmWitness", "XmssAsm", "XmssAsmWitness"),

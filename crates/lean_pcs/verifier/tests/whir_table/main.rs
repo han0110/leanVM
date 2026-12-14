@@ -1,5 +1,6 @@
 //! Query counts against the parameter search.
 
+mod query_table;
 mod search;
 
 use lean_pcs_verifier::{MAX_VARIABLES, MIN_VARIABLES, ladder};

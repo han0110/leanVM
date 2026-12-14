@@ -1,0 +1,67 @@
+name = "lean-pcs"
+version = "0.1.0"
+defaultTargets = ["LeanPcs"]
+# Tests are `#guard`s and `example`s checked while the test library compiles.
+testDriver = "LeanPcsTests"
+
+[leanOptions]
+warningAsError = true
+autoImplicit = false
+relaxedAutoImplicit = false
+pp.unicode.fun = true
+# Batteries' `unreachableTactic` and `unnecessarySeqFocus` linters, which run interpreted, replaced by
+# the core's compiled copies of them.
+weak.linter.unreachableTactic = false
+weak.linter.unnecessarySeqFocus = false
+linter.extra.unreachableTactic = true
+linter.extra.unnecessarySeqFocus = true
+
+# The statement: what an implementation computes (`Spec/`) and the security proved of it
+# (`Security/`), definitions and end statements only, the verifier and the honest prover of leanPCS
+# (`Spec/Schemes/`) among them.
+[[require]]
+name = "spec"
+path = "../../Spec"
+
+[[require]]
+name = "security"
+path = "../../Security"
+
+# The proofs below leanVM's: the random-permutation model's indifferentiability and the ROM-to-RPM
+# transfers for Keccak-256, the fields' bridges, and the schemes' and LeanDA's facts.
+[[require]]
+name = "common"
+path = "../common"
+
+# leanVM's polynomial commitment scheme and its soundness proof (`LeanVM/Protocol/Whir/`), which
+# leanPCS adapts, and the fast forms of leanVM's prover and verifier. The other packages come with
+# it, at its versions.
+[[require]]
+name = "lean-vm"
+path = "../lean_vm"
+
+# The fast forms of the statement's prover and verifier of leanPCS, each proved equal to it.
+[[lean_lib]]
+name = "LeanPcs"
+globs = ["LeanPcs.*"]
+
+[[lean_lib]]
+# Tests deliberately load full module bodies for kernel evaluation.
+name = "LeanPcsTests"
+srcDir = "tests"
+globs = ["LeanPcsTests.+"]
+allowNonModules = true
+
+# The tests' runs too slow for the interpreter, compiled (cli/LeanPcsRuns.lean,
+# `LeanVMTests/Runs.lean` of `lean_vm`): check-all builds it with the tests, then runs it.
+[[lean_exe]]
+name = "test-runs"
+root = "LeanPcsRuns"
+srcDir = "cli"
+
+# The statement's prover and verifier of leanPCS against the Rust's bytes (cli/LeanPcsDiff.lean);
+# not a default target.
+[[lean_exe]]
+name = "lean-pcs-diff"
+root = "LeanPcsDiff"
+srcDir = "cli"
