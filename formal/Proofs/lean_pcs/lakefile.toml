@@ -18,7 +18,8 @@ linter.extra.unnecessarySeqFocus = true
 
 # The statement: what an implementation computes (`Spec/`) and the security proved of it
 # (`Security/`), definitions and end statements only, the verifier and the honest prover of leanPCS
-# (`Spec/Schemes/`) among them.
+# (`Spec/Schemes/`) and its end statements (`Security/LeanPcsSoundness.lean`,
+# `Security/LeanPcsCompleteness.lean`, `Security/LeanPcsZeroKnowledge.lean`) among them.
 [[require]]
 name = "spec"
 path = "../../Spec"

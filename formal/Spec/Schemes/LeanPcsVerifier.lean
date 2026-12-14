@@ -725,6 +725,15 @@ def verifyBytesWith (logInvRate : Nat) (bytes proof : Bytes) : M Bool :=
 
 end Verify
 
+/-! ## The verifier on a claim -/
+
+/-- **The leanPCS verifier** at the rate exponent `logInvRate` over a permutation `π` in any monad
+`m`, Keccak-256 the sponge over `π`: do `bytes` encode a claim on a commitment (`decodeClaim`) that
+`proof` opens? -/
+def leanPcsVerifier {m : Type → Type} [Monad m] (π : KeccakState → m KeccakState)
+    (logInvRate : Nat) (bytes : Bytes) (proof : Proof) : m Bool :=
+  verifyBytesWith π logInvRate bytes proof
+
 end LeanPcs
 
 end
