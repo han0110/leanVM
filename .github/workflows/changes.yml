@@ -12,6 +12,8 @@ on:
         value: ${{ jobs.affected.outputs.common }}
       lean_vm:
         value: ${{ jobs.affected.outputs.lean_vm }}
+      lean_pcs:
+        value: ${{ jobs.affected.outputs.lean_pcs }}
       sig_asm:
         value: ${{ jobs.affected.outputs.sig_asm }}
       rust:
@@ -31,6 +33,7 @@ jobs:
       statement: ${{ steps.affected.outputs.statement }}
       common: ${{ steps.affected.outputs.common }}
       lean_vm: ${{ steps.affected.outputs.lean_vm }}
+      lean_pcs: ${{ steps.affected.outputs.lean_pcs }}
       sig_asm: ${{ steps.affected.outputs.sig_asm }}
       rust: ${{ steps.affected.outputs.rust }}
       bench: ${{ steps.affected.outputs.bench }}

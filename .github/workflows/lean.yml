@@ -152,10 +152,10 @@ jobs:
             formal/Security/.lake
           key: ${{ steps.lake-cache.outputs.cache-primary-key }}
 
-  # `common` keeps no Lake build in GitHub's cache: its entry would hold its own copy of the packages (VCVio, CompPoly
-  # and the rest). With the other jobs' entries it would pass the repository's 10 GB, and GitHub would evict the caches
-  # of the jobs that finish last. It fetches Mathlib's build (`lake exe cache get`) and builds the other packages on
-  # every run.
+  # `common` and `lean-pcs-formalization` keep no Lake build in GitHub's cache: each entry would hold its own copy of
+  # the packages (VCVio, CompPoly and the rest). With the other jobs' entries they would pass the repository's 10 GB,
+  # and GitHub would evict the caches of the jobs that finish last. These jobs fetch Mathlib's build
+  # (`lake exe cache get`) and build the other packages on every run.
   common:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.common != 'false' }}
@@ -193,6 +193,61 @@ jobs:
         timeout-minutes: 60
         working-directory: formal
         run: tools/kernel-replay.sh Proofs/fast Proofs/common
+
+  # leanPCS's proofs and the checks of its specification, on leanVM's PCS proofs
+  # (`Proofs/lean_vm/LeanVM/Protocol/Whir/`), its tests, and the statement's leanPCS prover and verifier against the
+  # Rust's. It requires `lean_vm` and the projects that `lean_vm` requires by path, and builds only the modules it
+  # imports, none of them derived from the guest.
+  lean-pcs-formalization:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.lean_pcs != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Forbid proof escapes
+        run: |
+          python3 -I formal/tools/escape-scan.py formal/Proofs/lean_pcs
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/Proofs/lean_pcs
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: auto
+      # Lean keeps its huge-page heap: `lake-build.py` disables transparent huge pages unless faults compact in the background.
+      - name: Huge pages without synchronous compaction
+        run: echo defer | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
+      # Builds the default target, its modules admitted by memory. Fails on any warning.
+      - name: Build
+        working-directory: formal/Proofs/lean_pcs
+        run: |
+          set -o pipefail
+          python3 -I ../../lake-build.py . 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Forbid deprecated API
+        run: "! grep -E '^warning: LeanPcs.*has been deprecated' \"$RUNNER_TEMP/build.log\""
+      # The tests, and their runs too slow for the interpreter, compiled (`tests/LeanPcsTests/`), and the compiled code
+      # on the fast forms (`fast-check.sh`).
+      - name: The tests and their runs (test-runs)
+        working-directory: formal/Proofs/lean_pcs
+        run: |
+          python3 -I ../../lake-build.py . LeanPcsTests test-runs lean-pcs-diff
+          lake env bash ../../tools/fast-check.sh . --tests tests
+          .lake/build/bin/test-runs
+      - uses: dtolnay/rust-toolchain@stable
+      # The statement's leanPCS prover gives the Rust prover's commitment and proof from the same coins, and the
+      # statement's verifier gives the Rust verifier's verdicts on it and its mutations.
+      - name: The statement's prover and verifier against the Rust's bytes (lean-pcs-diff)
+        working-directory: formal/Proofs/lean_pcs
+        run: |
+          cargo run --quiet --release -p lean_pcs_prover --example export -- "$RUNNER_TEMP/lean-pcs-diff"
+          .lake/build/bin/lean-pcs-diff "$RUNNER_TEMP"/lean-pcs-diff/*/
+      - name: Replay every module through the kernel
+        if: env.KERNEL_REPLAY == 'true'
+        timeout-minutes: 60
+        working-directory: formal
+        run: tools/kernel-replay.sh Proofs/lean_pcs
 
   # `lean_vm` models the verifier and the prover's proofs of this repository, and imports the statement (`Spec/`,
   # `Security/`) and `common`. It also holds the checks against the Rust it transcribes (the files derived from the

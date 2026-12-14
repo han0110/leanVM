@@ -20,8 +20,8 @@ import tomllib
 
 # One group per gated job: `lean.yml`'s Lean jobs (`sig_asm` is `lean-sig-asm-formalization`), every job of
 # `rust.yml` but `Clippy (apple-m1)`, which no pull request runs, and `bench.yml`'s.
-LEAN = frozenset({"statement", "common", "lean_vm", "sig_asm"})
-GROUPS = ("statement", "common", "lean_vm", "sig_asm", "rust", "bench")
+LEAN = frozenset({"statement", "common", "lean_vm", "lean_pcs", "sig_asm"})
+GROUPS = ("statement", "common", "lean_vm", "lean_pcs", "sig_asm", "rust", "bench")
 ALL = frozenset(GROUPS)
 NONE = frozenset()
 
@@ -33,6 +33,7 @@ PROJECT_GROUP = {
     "Proofs/fast": "common",
     "Proofs/common": "common",
     "Proofs/lean_vm": "lean_vm",
+    "Proofs/lean_pcs": "lean_pcs",
     "Bridge": "sig_asm",
     "Proofs/elf": "sig_asm",
     "Proofs/lean_sig_asm": "sig_asm",
@@ -42,8 +43,9 @@ PROJECT = r"(?P<project>Proofs/[^/]+|(?!Proofs/)[^/]+)"
 
 RUST = frozenset({"rust", "bench"})
 # The jobs that read the Rust workspace: `statement` and `lean_vm` run `guest-export`, which writes `Spec/Data`
-# from it (no other project imports that data), and `lean_vm` checks its transcriptions against the Rust.
-RUST_READERS = RUST | {"statement", "lean_vm"}
+# from it (no other project imports that data), and `lean_vm` and `lean_pcs` check their transcriptions against the
+# Rust.
+RUST_READERS = RUST | {"statement", "lean_vm", "lean_pcs"}
 # `lakefile-scan.py` and `statement-scan.py` read every project: the `statement` and `sig_asm` jobs run them.
 SCANS = frozenset({"statement", "sig_asm"})
 
@@ -58,8 +60,8 @@ RULES = [
     # `pr_comment.py`, which `bench-comment.yml` runs from the default branch.
     (r"\.github/(?P<github>(workflows|actions|scripts)/[^/]+)(/.*)?", NONE, "github"),
     (r"\.github/.*", NONE, None),
-    # Read by `crates/verifier`'s test `whir_table`.
-    (r"formal/(?P<project>Spec)/Verifier/Parameters\.lean", RUST, "project"),
+    # Read by `crates/verifier`'s and `crates/lean_pcs/verifier`'s tests `whir_table`.
+    (r"formal/(?P<project>Spec)/(Verifier/Parameters|Schemes/LeanPcsVerifier)\.lean", RUST, "project"),
     # `sig_asm` checks the stack budget's copy in it (`formal/Proofs/lean_sig_asm/run/check-stack-budget.py`).
     (r"formal/Proofs/lean_sig_asm/TCB\.md", {"sig_asm"}, None),
     (r"formal/.*\.md", NONE, None),

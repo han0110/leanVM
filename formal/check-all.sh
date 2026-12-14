@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Builds and checks the statement's three packages, `Spec`, `Security` and `Bridge`, and the five proof
-# projects under `Proofs/` (`fast`, `common`, `lean_vm`, `elf`, `lean_sig_asm`) as .github/workflows/lean.yml
-# does, one after another, each in its own directory with its own manifest, then lean_vm against this
-# repository's Rust (`leanvm`). The files derived from the guest are not committed: the first build that reads
-# them writes them (`regen-guest.sh`), so
-# `statement`, `lean_vm`, `leanvm` and `lean` need cargo; `lean_sig_asm` and `lean` need rustup, for the
-# pinned assembly (`Bridge/rustc/build.sh --check`). `lake build` at the root runs it.
+# Builds and checks the statement's three packages, `Spec`, `Security` and `Bridge`, and the six proof
+# projects under `Proofs/` (`fast`, `common`, `lean_vm`, `lean_pcs`, `elf`, `lean_sig_asm`) as
+# .github/workflows/lean.yml does, one after another, each in its own directory with its own manifest, then
+# lean_vm and lean_pcs against this repository's Rust (`leanvm`, `leanpcs`). The files derived from the guest
+# are not committed: the first build that reads them writes them (`regen-guest.sh`), so
+# `statement`, `lean_vm`, `leanvm` and `lean` need cargo, and so does `leanpcs`, for the Rust's proofs;
+# `lean_sig_asm` and `lean` need rustup, for the pinned assembly (`Bridge/rustc/build.sh --check`). `lake build`
+# at the root runs it.
 #
-#   ./check-all.sh [lean] [vectors] [statement] [common] [lean_vm] [elf] [lean_sig_asm] [leanvm]
-#   (default: all six; `lean` is the first five, the first three built together first, and `vectors` is `leanvm`)
+#   ./check-all.sh [lean] [vectors] [statement] [common] [lean_vm] [lean_pcs] [elf] [lean_sig_asm] [leanvm] [leanpcs]
+#   (default: all eight; `lean` is the first six, the first three built together first, and `vectors` is `leanvm`)
 #
 # The compiled checks and `lean` run under a virtual-memory cap of LEAN_VMEM_KB (default 40 GB);
 # `lake` itself cannot, as it reserves about 1 GB of address space per job: every build runs in
@@ -299,6 +300,20 @@ common() {
     LeanVM.Parameters.instFieldK LeanVM.Parameters.instFieldE
 }
 
+# leanPCS's proofs and the checks of its specification, on leanVM's PCS proofs (`Proofs/lean_vm/LeanVM/Protocol/Whir/`):
+# its own workspace, which requires lean_vm and the projects lean_vm requires by path, so built there.
+# Its tests' runs too slow for the interpreter (`tests/LeanPcsTests/`) are compiled (test-runs).
+lean_pcs() {
+  no_escapes Proofs/lean_pcs
+  cache_get Proofs/lean_pcs
+  build Proofs/lean_pcs 'LeanPcs'
+  step "lean_pcs: the tests and the executables, built"
+  python3 -I lake-build.py Proofs/lean_pcs LeanPcsTests test-runs lean-pcs-diff
+  fast_check Proofs/lean_pcs tests
+  bg "lean_pcs: the tests' runs (test-runs)" in_lean_pcs .lake/build/bin/test-runs
+}
+in_lean_pcs() { (cd Proofs/lean_pcs && capped "$@"); }
+
 # The machine-code proofs of the functions that the signature verifiers share and of the leanSPHINCS verifier: their
 # statements, the ELF host and layout and the ingested assembly (`Bridge`), the ELF and ingestion proofs (`elf`) and the
 # proofs over the pinned assembly (`lean_sig_asm`), each its own workspace outside lean_vm's, so built and asked for
@@ -579,16 +594,32 @@ prover_diff() {
   rm -rf "$pd"
 }
 
-# `lean`: the eight Lean projects; `vectors`: the checks against leanVM's Rust.
+# Against this repository's Rust: the statement's leanPCS prover gives the Rust prover's commitment and proof from the
+# same coins, and the statement's verifier gives the Rust verifier's verdicts on it and its mutations (lean-pcs-diff).
+leanpcs() {
+  command -v cargo > /dev/null || fail "leanpcs: needs cargo; name the other projects to skip it"
+  step "lean_pcs: lean-pcs-diff, built"
+  python3 -I lake-build.py Proofs/lean_pcs lean-pcs-diff
+  bg "leanpcs: the statement's leanPCS prover and verifier give the Rust's bytes and verdicts (lean-pcs-diff)" pcs_diff
+}
+pcs_diff() {
+  local cases
+  cases=$(mktemp -d)
+  cargo run --quiet --release -p lean_pcs_prover --example export -- "$cases"
+  in_lean_pcs .lake/build/bin/lean-pcs-diff "$cases"/*/
+  rm -rf "$cases"
+}
+
+# `lean`: the nine Lean projects; `vectors`: the checks against leanVM's Rust.
 projects=()
 for p in "$@"; do
   case $p in
-    lean) projects+=(together statement common lean_vm elf lean_sig_asm) ;;
+    lean) projects+=(together statement common lean_vm lean_pcs elf lean_sig_asm) ;;
     vectors) projects+=(leanvm) ;;
     *) projects+=("$p") ;;
   esac
 done
-[ ${#projects[@]} -gt 0 ] || projects=(together statement common lean_vm elf lean_sig_asm leanvm)
+[ ${#projects[@]} -gt 0 ] || projects=(together statement common lean_vm lean_pcs elf lean_sig_asm leanvm leanpcs)
 # what the early build takes the early part of: the lean_vm builds and executables to come
 for p in "${projects[@]}"; do
   case $p in
@@ -599,7 +630,7 @@ for p in "${projects[@]}"; do
 done
 for p in "${projects[@]}"; do
   case $p in
-    together | statement | common | lean_vm | elf | lean_sig_asm | leanvm) "$p" ;;
+    together | statement | common | lean_vm | lean_pcs | elf | lean_sig_asm | leanvm | leanpcs) "$p" ;;
     *) fail "unknown project $p" ;;
   esac
 done

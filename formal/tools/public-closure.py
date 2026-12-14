@@ -9,9 +9,9 @@ it sees its bases' private imports too, and allows the fields' bridge (`Common.F
 imports CompPoly privately. What a base reaches publicly, every module importing it loads and is
 rebuilt by: this reads the bases' public closure by Lake's rule (`tools/deps.py`): a `module`
 file's `public import`s, everything below a `public meta import`, and a file outside the module
-system's every import, transitively, through the eight projects and the packages in
-`Proofs/lean_vm/.lake/packages`. Headers are read by `tools/import-scan.py`'s reader. A module of the
-toolchain (`Init`, `Lean`, `Std`, `Lake`) ends a path. It fails, printing a path from a base, on a
+system's every import, transitively, through `Spec`, `Security`, the proof projects `fast`, `common`,
+`lean_vm` and `lean_pcs`, and the packages in `Proofs/lean_vm/.lake/packages`. Headers are read by
+`tools/import-scan.py`'s reader. A module of the toolchain (`Init`, `Lean`, `Std`, `Lake`) ends a path. It fails, printing a path from a base, on a
 module of the closure that starts with a `--forbid` prefix (an entry ending in `.` is a prefix, any
 other is one module), on any other module with no file (run it after `regen-guest.sh`), and when
 the packages are missing. `tools/test-public-closure.sh` checks it on planted violations.
@@ -21,7 +21,7 @@ import importlib.util
 import os
 import sys
 
-PROJECTS = ["Spec", "Security", "Proofs/fast", "Proofs/common", "Proofs/lean_vm"]
+PROJECTS = ["Spec", "Security", "Proofs/fast", "Proofs/common", "Proofs/lean_vm", "Proofs/lean_pcs"]
 TOOLCHAIN = {"Init", "Lean", "Std", "Lake"}
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("import_scan", os.path.join(HERE, "import-scan.py"))
@@ -36,7 +36,7 @@ def roots(formal):
     if not os.path.isdir(pkgs):
         sys.exit(f"public-closure: no {pkgs}: fetch lean_vm's packages first")
     out = [formal] + [os.path.join(formal, p) for p in PROJECTS[2:]]
-    out += [os.path.join(formal, "Proofs", "lean_vm", d) for d in ("tests", "cli")]
+    out += [os.path.join(formal, "Proofs", p, d) for p in ("lean_vm", "lean_pcs") for d in ("tests", "cli")]
     return out + [os.path.join(pkgs, p) for p in sorted(os.listdir(pkgs))]
 
 

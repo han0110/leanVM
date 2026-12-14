@@ -8,4 +8,5 @@ Lean 4 proofs, all in the random-permutation model, that leanVM is knowledge sou
 cd formal
 ./check-all.sh lean      # build and kernel-check every Lean project: no sorry, axioms Lean's three, the compiled runs on the proved fast forms, and Bridge's, elf's and lean_sig_asm's modules replayed through the kernel (needs cargo: it first writes the files derived from the guest, which are not committed; and rustup: lean_sig_asm checks its pinned assembly)
 ./check-all.sh vectors   # compare with this repository's Rust: verifier and prover (needs cargo)
+./check-all.sh leanpcs   # compare leanPCS's statement with this repository's Rust: prover and verifier (needs cargo)
 ```

@@ -12,7 +12,7 @@ from affected import ALL, LEAN, NONE, RUST, SCANS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEPENDENTS = affected.dependents(ROOT)
-READERS = RUST | {"statement", "lean_vm"}
+READERS = RUST | {"statement", "lean_vm", "lean_pcs"}
 
 
 def select(*paths):
@@ -25,9 +25,10 @@ class LeanTests(unittest.TestCase):
         cases = {
             "formal/Spec/LeanIsa.lean": LEAN,
             "formal/Security/Theorems.lean": LEAN - {"sig_asm"},
-            "formal/Proofs/common/Common.lean": {"common", "lean_vm"},
+            "formal/Proofs/common/Common.lean": {"common", "lean_vm", "lean_pcs"},
             "formal/Proofs/fast/Fast/Keccak.lean": LEAN - {"statement"},
-            "formal/Proofs/lean_vm/LeanVM/Cli/GuestCase.lean": {"lean_vm"},
+            "formal/Proofs/lean_vm/LeanVM/Cli/GuestCase.lean": {"lean_vm", "lean_pcs"},
+            "formal/Proofs/lean_pcs/LeanPcs.lean": {"lean_pcs"},
             "formal/Proofs/elf/Elf.lean": {"sig_asm"},
             "formal/Bridge/SphincsAsm/Statement/X64.lean": {"sig_asm"} | SCANS,
             "formal/Bridge/rustc/build.sh": {"sig_asm"},
@@ -41,17 +42,20 @@ class LeanTests(unittest.TestCase):
             self.assertEqual(select(path), LEAN, path)
 
     def test_a_lakefile_or_a_statement_file_selects_the_scans(self):
-        self.assertEqual(select("formal/Proofs/common/lakefile.toml"), {"common", "lean_vm"} | SCANS)
-        self.assertEqual(select("formal/Proofs/common/lake-manifest.json"), {"common", "lean_vm"} | SCANS)
-        self.assertEqual(select("formal/Proofs/lean_vm/LeanVM/Arithmetization/Statement.lean"), {"lean_vm"} | SCANS)
-        self.assertEqual(select("formal/Proofs/lean_vm/lakefile.lean"), {"lean_vm"} | SCANS)
+        self.assertEqual(select("formal/Proofs/common/lakefile.toml"), {"common", "lean_vm", "lean_pcs"} | SCANS)
+        self.assertEqual(select("formal/Proofs/common/lake-manifest.json"), {"common", "lean_vm", "lean_pcs"} | SCANS)
+        self.assertEqual(select("formal/Proofs/lean_vm/LeanVM/Arithmetization/Statement.lean"),
+                         {"lean_vm", "lean_pcs"} | SCANS)
+        self.assertEqual(select("formal/Proofs/lean_vm/lakefile.lean"), {"lean_vm", "lean_pcs"} | SCANS)
 
     def test_the_rust_reads_these_lean_files(self):
         self.assertEqual(select("formal/Spec/Verifier/Parameters.lean"), LEAN | RUST)
-        self.assertEqual(select("formal/Proofs/lean_vm/scripts/guest-export/src/main.rs"), {"lean_vm", "statement"})
+        self.assertEqual(select("formal/Spec/Schemes/LeanPcsVerifier.lean"), LEAN | RUST)
+        self.assertEqual(select("formal/Proofs/lean_vm/scripts/guest-export/src/main.rs"),
+                         {"lean_vm", "lean_pcs", "statement"})
 
     def test_every_lean_file_that_the_rust_names_selects_rust(self):
-        lean = re.compile(r'"((?:formal/)?[\w./-]+\.lean)"')
+        lean = re.compile(r'"(?:/\.\.)*/?((?:formal/)?[\w./-]+\.lean)"')
         for directory in ("crates", "bench"):
             for dirpath, _, filenames in os.walk(os.path.join(ROOT, directory)):
                 for name in filenames:
