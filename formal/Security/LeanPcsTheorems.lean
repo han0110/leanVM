@@ -6,7 +6,8 @@ public import Security.LeanPcsZeroKnowledge
 # leanPCS: the theorems
 
 Every end statement of leanPCS, one field of `LeanPcs.Theorems` each, defined in the file named
-beside it.
+beside it. `Proofs/lean_pcs/LeanPcs.lean` proves `LeanPcs.Theorems` for its commit-time extractor
+and its simulator (`LeanPcs.theorems_hold`) with Lean's three axioms.
 -/
 
 @[expose] public section

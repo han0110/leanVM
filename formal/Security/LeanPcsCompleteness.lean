@@ -8,9 +8,9 @@ public import Spec.Schemes.LeanPcsProver
 
 leanPCS's completeness in the random-permutation model (`Probability.lean`), `LeanPcs.Completeness`,
 for one opening of one commitment by its honest prover (`LeanPcs.Prover.commit` and
-`LeanPcs.Prover.prove`, `Spec/Schemes/LeanPcsProver.lean`). An adversary querying `π` and `π⁻¹`
-chooses the shape, the words and the point. Completeness counts a rejection only for a valid choice.
-The soundness side is `LeanPcsSoundness.lean`.
+`LeanPcs.Prover.prove`, `Spec/Schemes/LeanPcsProver.lean`), proved by `LeanPcs.completeness`. An
+adversary querying `π` and `π⁻¹` chooses the shape, the words and the point. Completeness counts a
+rejection only for a valid choice. The soundness side is `LeanPcsSoundness.lean`.
 
 The honest prover's coins are drawn in the model (`Rpm.Coins.toComp`): each word of `K` uniformly,
 and an element of `E` as three words, lowest limb first (`Prover.sampleCommitRandomness`,
