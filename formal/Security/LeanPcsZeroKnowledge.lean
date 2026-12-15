@@ -6,9 +6,9 @@ public import Security.LeanPcsCompleteness
 # leanPCS: zero knowledge
 
 leanPCS's zero knowledge, `LeanPcs.ZeroKnowledge`, for one opening of one commitment by its honest
-prover (`honestCommit`, `honestOpen`, `LeanPcsCompleteness.lean`). The adversary chooses the shape
-(`Shape`), the words and the point. Zero knowledge requires a valid choice. The soundness side is
-`LeanPcsSoundness.lean`.
+prover (`honestCommit`, `honestOpen`, `LeanPcsCompleteness.lean`), proved by
+`LeanPcs.zeroKnowledge`. The adversary chooses the shape (`Shape`), the words and the point. Zero
+knowledge requires a valid choice. The soundness side is `LeanPcsSoundness.lean`.
 
 The zero-knowledge simulator runs in the programmable random-permutation model, defined here over
 the model of `Probability.lean` (`Rpm.ProgrammingComp`, `Rpm.runProgrammable`).

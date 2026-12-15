@@ -3,3 +3,6 @@
 LeanPcs.knowledgeSoundness
 LeanPcs.knowledgeSoundnessVcv
 LeanPcs.knowledgeSoundness_iff_vcv
+LeanPcs.zeroKnowledge
+LeanPcs.zeroKnowledgeVcv
+LeanPcs.zeroKnowledge_iff_vcv
