@@ -1,0 +1,5 @@
+# The lean_pcs theorems whose axioms check-all.sh and lean.yml check from outside the build
+# (tools/axiom-footprint.sh), the end theorems among them.
+LeanPcs.knowledgeSoundness
+LeanPcs.knowledgeSoundnessVcv
+LeanPcs.knowledgeSoundness_iff_vcv

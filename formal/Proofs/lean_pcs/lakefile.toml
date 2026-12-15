@@ -41,7 +41,7 @@ path = "../common"
 name = "lean-vm"
 path = "../lean_vm"
 
-# The fast forms of the statement's prover and verifier of leanPCS, each proved equal to it.
+# The proofs of the end statements, and the fast forms of the statement's prover and verifier.
 [[lean_lib]]
 name = "LeanPcs"
 globs = ["LeanPcs.*"]

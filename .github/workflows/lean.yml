@@ -227,6 +227,12 @@ jobs:
           python3 -I ../../lake-build.py . 2>&1 | tee "$RUNNER_TEMP/build.log"
       - name: Forbid deprecated API
         run: "! grep -E '^warning: LeanPcs.*has been deprecated' \"$RUNNER_TEMP/build.log\""
+      - name: Check the axiom footprint
+        working-directory: formal/Proofs/lean_pcs
+        run: |
+          set -o pipefail
+          lake env bash ../../tools/axiom-footprint.sh lean_pcs LeanPcs $(grep -v '^#' axiom-pins.txt) 2>&1 \
+            | tee "$RUNNER_TEMP/axioms.txt"
       # The tests, and their runs too slow for the interpreter, compiled (`tests/LeanPcsTests/`), and the compiled code
       # on the fast forms (`fast-check.sh`).
       - name: The tests and their runs (test-runs)

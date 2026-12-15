@@ -301,12 +301,17 @@ common() {
 }
 
 # leanPCS's proofs and the checks of its specification, on leanVM's PCS proofs (`Proofs/lean_vm/LeanVM/Protocol/Whir/`):
-# its own workspace, which requires lean_vm and the projects lean_vm requires by path, so built there.
-# Its tests' runs too slow for the interpreter (`tests/LeanPcsTests/`) are compiled (test-runs).
+# its own workspace, which requires lean_vm and the projects lean_vm requires by path, so built and asked for its
+# axioms there. Its tests' runs too slow for the interpreter (`tests/LeanPcsTests/`) are compiled (test-runs).
 lean_pcs() {
+  local axioms_in=""
   no_escapes Proofs/lean_pcs
   cache_get Proofs/lean_pcs
   build Proofs/lean_pcs 'LeanPcs'
+  # The end theorems, and the lean_pcs theorems `Proofs/lean_pcs/axiom-pins.txt` lists.
+  local pins
+  pins=$(grep -v '^#' Proofs/lean_pcs/axiom-pins.txt)
+  axioms Proofs/lean_pcs LeanPcs $pins
   step "lean_pcs: the tests and the executables, built"
   python3 -I lake-build.py Proofs/lean_pcs LeanPcsTests test-runs lean-pcs-diff
   fast_check Proofs/lean_pcs tests

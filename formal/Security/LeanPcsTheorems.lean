@@ -6,7 +6,7 @@ public import Security.LeanPcsZeroKnowledge
 # leanPCS: the theorems
 
 Every end statement of leanPCS, one field of `LeanPcs.Theorems` each, defined in the file named
-beside it. The three propositions are stated and not proved.
+beside it.
 -/
 
 @[expose] public section

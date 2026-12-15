@@ -8,9 +8,9 @@ public import Security.Probability
 
 The end statement on the leanPCS verifier (`leanPcsVerifier π`, `Spec/Schemes/LeanPcsVerifier.lean`)
 in the random-permutation model (`Probability.lean`), `LeanPcs.KnowledgeSoundness`, for one opening
-of one commitment. It depends on no honest prover: the honest prover
-(`Spec/Schemes/LeanPcsProver.lean`) enters only completeness (`LeanPcsCompleteness.lean`) and zero
-knowledge (`LeanPcsZeroKnowledge.lean`).
+of one commitment, proved by `LeanPcs.knowledgeSoundness`. It depends on no honest prover: the
+honest prover (`Spec/Schemes/LeanPcsProver.lean`) enters only completeness
+(`LeanPcsCompleteness.lean`) and zero knowledge (`LeanPcsZeroKnowledge.lean`).
 
 The adversary chooses the shape (`Shape`): the number of variables `n` and the rate exponent
 `logInvRate`. In knowledge soundness the verifier and the extractor use a rate exponent fixed before
